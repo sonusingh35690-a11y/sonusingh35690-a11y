@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="210" viewBox="0 0 900 210">
-<style>text{font-family:monospace;fill:#5dfaf1}.type{animation:t 6s steps(26) infinite}@keyframes t{0%{width:0}50%,95%{width:335px}100%{width:0}}@media(prefers-reduced-motion:reduce){.type{animation:none}}</style>
+<style>text{font-family:monospace;fill:#5dfaf1}.type{animation:t 6s steps(26) infinite}@keyframes t{0%{width:0}50%,95%{width:335px}100%{width:0}}@media(prefers-reduced-motion:reduce){.type{animation:none}}.scan{animation:s 5s linear infinite}@keyframes s{from{transform:translateX(-100px)}to{transform:translateX(930px)}}@media(prefers-reduced-motion:reduce){.scan{display:none}}</style>
 <defs><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1.3" fill="#163038"/></pattern><clipPath id="c"><rect class="type" width="335" height="40"/></clipPath></defs>
 <rect width="900" height="210" rx="18" fill="#05090e"/><rect width="900" height="210" fill="url(#dots)"/>
-<g transform="translate(40 40) scale(2.4)"><svg viewBox="0 0 80 80" width="54" height="54" aria-label="Sonu"><path fill="#5dfaf1" d="M73 8H25L5 28l15 16h31l5 5-10 10H13L2 71h50l21-22-16-17H26l-5-5 7-7h34Z"/></svg></g>
+<path d="M0 200H550l32-32h104l37 37H900M630 0l42 42h175l43 43" fill="none" stroke="#7647ff" stroke-width="2"/><path class="scan" d="M60 0L0 210" stroke="#5dfaf1" opacity=".2" stroke-width="15"/><g transform="translate(40 40) scale(2.4)"><svg viewBox="0 0 80 80" width="54" height="54" aria-label="Sonu"><path fill="#5dfaf1" d="M73 8H25L5 28l15 16h31l5 5-10 10H13L2 71h50l21-22-16-17H26l-5-5 7-7h34Z"/></svg></g>
 <text x="210" y="56" font-size="16" letter-spacing="4">OPEN SOURCE</text>
 <text x="206" y="128" style="font:bold 76px Arial,sans-serif;fill:white">Hi, I’m Sonu</text>
 <g transform="translate(210 144)" clip-path="url(#c)"><text y="23" font-size="20">&gt; Building local tools_</text></g>
