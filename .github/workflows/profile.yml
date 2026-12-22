@@ -1,0 +1,51 @@
+name: Profile activity
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/profile.yml']
+  schedule:
+    - cron: '23 1 * * *'
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Draw public GitHub activity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64,json,subprocess,os,itertools
+          def api(*args):
+              return json.loads(subprocess.check_output(['gh','api',*args]))
+          owner=os.environ['GITHUB_REPOSITORY_OWNER']
+          query='query($login:String!){user(login:$login){repositories(privacy:PUBLIC,ownerAffiliations:OWNER){totalCount} contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount weekday}}}}}}'
+          user=api('graphql','-f','query='+query,'-f','login='+owner)['data']['user']
+          cal=user['contributionsCollection']['contributionCalendar']
+          weeks=cal['weeks']
+          days=[d for w in weeks for d in w['contributionDays']]
+          counts=[d['contributionCount'] for d in days]
+          streak=len(list(itertools.takewhile(bool,reversed(counts))))
+          best=max([len(list(g)) for k,g in itertools.groupby(counts,bool) if k] or [0])
+          svg=['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="260" viewBox="0 0 900 260"><style>text{font:15px monospace;fill:#94bbcc}.num{font:bold 34px monospace;fill:#53f2ea}.snake{animation:slide 18s linear infinite}@keyframes slide{to{stroke-dashoffset:-1100}}@media(prefers-reduced-motion:reduce){.snake{animation:none}}</style><rect width="900" height="260" rx="18" fill="#060c12"/>']
+          for i,(label,value) in enumerate(zip(['CONTRIBUTIONS','PUBLIC REPOS','STREAK / DAYS','BEST / DAYS'],[cal['totalContributions'],user['repositories']['totalCount'],streak,best])):
+              x=32+i*216
+              svg.append(f'<text x="{x}" y="33">{label}</text><text class="num" x="{x}" y="75">{value}</text>')
+          pts=[]
+          for i,w in enumerate(weeks):
+              col=w['contributionDays']
+              for d in col[::(-1 if i%2 else 1)]:
+                  x,y=30+i*16,95+d['weekday']*17
+                  color=['#142331','#195061','#168387','#21b6bc','#63fff2'][min(4,d['contributionCount'])]
+                  svg.append(f'<rect x="{x}" y="{y}" width="12" height="13" rx="3" fill="{color}"/>')
+                  pts.append(str(x+6)+','+str(y+6))
+          svg.append('<polyline class="snake" points="'+' '.join(pts)+'" pathLength="1000" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="22 1078"/><text x="30" y="242">Rolling year · through '+days[-1]['date']+' UTC</text></svg>')
+          path='repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/activity.svg'
+          data=''.join(svg).encode()
+          files=api(path.rsplit('/',1)[0])
+          old=next((f for f in files if f['name']=='activity.svg'),None)
+          opts=['-f','sha='+old['sha']] if old else []
+          if not old or base64.b64decode(api(path)['content'])!=data:
+              api(path,'-X','PUT','-f','message=Refresh profile activity [skip ci]','-f','content='+base64.b64encode(data).decode(),*opts)
