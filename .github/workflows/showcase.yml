@@ -1,0 +1,104 @@
+name: Profile showcase
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/showcase.yml']
+  schedule:
+    - cron: '43 1 * * *'
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Draw public GitHub activity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64,json,subprocess,os,itertools
+          def api(*args):
+              return json.loads(subprocess.check_output(['gh','api',*args]))
+          owner=os.environ['GITHUB_REPOSITORY_OWNER']
+          query='query($login:String!){user(login:$login){repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER){totalCount nodes{name isFork pushedAt stargazerCount forkCount latestRelease{tagName} languages(first:30){edges{size node{name}}}}} contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount weekday}}}}}}'
+          user=api('graphql','-f','query='+query,'-f','login='+owner)['data']['user']
+          cal=user['contributionsCollection']['contributionCalendar']
+          weeks=cal['weeks']
+          days=[d for w in weeks for d in w['contributionDays']]
+          counts=[d['contributionCount'] for d in days]
+          streak=len(list(itertools.takewhile(bool,reversed(counts))))
+          best=max([len(list(g)) for k,g in itertools.groupby(counts,bool) if k] or [0])
+          from html import escape
+          from collections import Counter
+          repos=user['repositories']['nodes']
+          languages=Counter()
+          for r in repos:
+              if not r['isFork']:
+                  for edge in r['languages']['edges']:
+                      languages[edge['node']['name']]+=edge['size']
+          parts=['''<svg xmlns="http://www.w3.org/2000/svg" width="900" height="990" viewBox="0 0 900 990">
+          <style>text{fill:#ebf5ff;font:19px monospace}.label{fill:#63f5e1;font:bold 17px monospace;letter-spacing:1px}.big{font:bold 38px sans-serif}.bg{fill:#070c17}.panel{fill:#101c30}.line{stroke:#314262}.trail{animation:run 22s linear infinite}.beam{animation:run 7s linear infinite}@keyframes run{to{stroke-dashoffset:-1100}}@media(prefers-color-scheme:light){.bg{fill:#f3f6ff}.panel{fill:#e3eaf9}text{fill:#101935}.label{fill:#006962}.line{stroke:#ccd6eb}}@media(prefers-reduced-motion:reduce){.trail,.beam{animation:none}}</style>
+          <defs><linearGradient id="rain"><stop stop-color="#ff4589"/><stop offset=".24" stop-color="#ffb326"/><stop offset=".48" stop-color="#30e48e"/><stop offset=".72" stop-color="#00cffe"/><stop offset="1" stop-color="#a567ff"/></linearGradient></defs>
+          <rect class="bg" width="900" height="990" rx="22"/>''']
+          add=parts.append
+          def txt(x,y,s,style=''):
+              add(f'<text x="{x}" y="{y}" class="{style}">{escape(str(s))}</text>')
+          def panel(x,y,w,h):
+              add(f'<rect class="panel" x="{x}" y="{y}" width="{w}" height="{h}" rx="14"/>')
+          txt(28,36,'01 / CONTRIBUTIONS   ·   ROLLING YEAR','label')
+          txt(670,36,days[-1]['date']+' UTC')
+          for i,(label,n) in enumerate(zip(['TOTAL','ACTIVE DAYS','CURRENT STREAK','BEST STREAK'],[sum(counts),sum(bool(k) for k in counts),streak,best])):
+              x=26+i*215
+              panel(x,57,201,98)
+              txt(x+14,89,label,'label')
+              txt(x+14,134,n,'big')
+          paths=Counter()
+          faces={}
+          def face(color,x,y,line):
+              faces.setdefault(color,[]).append(f'M{x} {y}'+line+'z')
+          pts=[]
+          for i,w in enumerate(weeks):
+              col=w['contributionDays']
+              for d in col:
+                  j=d['weekday'];n=d['contributionCount'];x=115+14*i-13*j;y=242+2*i+10*j;h=4+min(n,10)*7
+                  face('#193057' if not n else '#136a96',x,y,f'l13 2v-{h}l-13 -2')
+                  face('#35295b' if not n else '#8245cc',x,y,f'l-12 8v-{h}l12 -8')
+                  face('#45527b' if not n else '#40f6da',x,y-h,'l13 2 -12 8 -13 -2')
+              for d in col[::(-1 if i%2 else 1)]:
+                  pts.append(str(37+16*i)+','+str(461+14*d['weekday']))
+          for color,path in faces.items():
+              add('<path fill="'+color+'" d="'+''.join(path)+'"/>')
+          txt(28,200,'HEIGHT / 0–10+ PER DAY','label')
+          for i,w in enumerate(weeks):
+              for d in w['contributionDays']:
+                  add('<circle cx="%d" cy="%d" r="5" fill="%s"/>'%(37+i*16,461+14*d['weekday'],'#12bfae' if d['contributionCount'] else '#526482'))
+          add('<polyline class="trail" points="'+' '.join(pts)+'" pathLength="1000" stroke="url(#rain)" stroke-width="9" stroke-dasharray="40 1060" stroke-linecap="round" stroke-linejoin="round" fill="none"/>')
+          txt(28,590,'02 / LANGUAGE MIX BY BYTES   ·   PUBLIC, NON-FORK REPOS','label')
+          x=28
+          for i,(name,n) in enumerate(languages.most_common(4)):
+              share=n/sum(languages.values());width=844*share
+              color=['#16cdb8','#9364ff','#fe639e','#338dff'][i]
+              add(f'<rect x="{x}" y="609" width="{width}" height="11" fill="{color}"/>')
+              txt(28+215*i,650,f'{name[:10]} {share:.1%}')
+              x+=width
+          txt(28,707,'03 / PROJECTS','label')
+          txt(369,707,'STARS    FORKS    RELEASE    PUSHED UTC','label')
+          for i,name in enumerate(['opendev-ai','khata-lite','open-source-tools']):
+              r=next((a for a in repos if a['name']==name),None)
+              if not r:continue
+              y=730+i*60;panel(26,y,848,52)
+              for pos,val in zip([43,384,480,569,725],[name,r['stargazerCount'],r['forkCount'],(r['latestRelease'] or {}).get('tagName','—')[:12],(r['pushedAt'] or '—')[:10]]):txt(pos,y+33,val)
+          latest=max(repos,key=lambda r:r['pushedAt'] or '')
+          txt(30,945,'● LAST PUBLIC PUSH   /   '+latest['name'][:30]+'   ·   '+latest['pushedAt'][:16].replace('T',' ')+' UTC','label')
+          add('<path d="M28 967H872" stroke="url(#rain)" stroke-width="4" class="beam" stroke-dasharray="160 940" pathLength="1000"/></svg>')
+          svg=parts
+          import xml.etree.ElementTree as ET
+          ET.fromstring(''.join(svg))
+          path='repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/showcase.svg'
+          data=''.join(svg).encode()
+          files=api(path.rsplit('/',1)[0])
+          old=next((f for f in files if f['name']=='showcase.svg'),None)
+          opts=['-f','sha='+old['sha']] if old else []
+          if not old or base64.b64decode(api(path)['content'])!=data:
+              api(path,'-X','PUT','-f','message=Refresh profile showcase [skip ci]','-f','content='+base64.b64encode(data).decode(),*opts)
