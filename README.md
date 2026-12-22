@@ -13,6 +13,23 @@ Voice controls for Android in Hindi and English
 
 ![Python, HTML, Git, GitHub and GitHub Actions](https://skillicons.dev/icons?i=py,html,git,github,githubactions&theme=dark)
 
+<details>
+<summary><b>✦ Orbit · Explore my contribution galaxy, records & monthly goals</b></summary>
+
+![Contribution galaxy, pixel developer, weekly comparison, monthly goals, IST commit heatmap and daily project match](./orbit.svg)
+
+**How to read this**
+
+- Each glowing star marks an active day. Larger stars mean more contributions.
+- My custom score starts at level 1. Each contribution in the rolling year adds 1 XP, with a new level every 25 XP. This is a personal tracker, not a GitHub award.
+- Weekly totals compare the latest seven UTC calendar days, including today, with the preceding seven. Monthly targets reset on the first day of each UTC month.
+- Commit hours show author timestamps from up to 100 recent commits per featured project on its default branch, filtered to 90 days. They do not measure hours worked.
+- The daily project match ranks public descriptions by word similarity. The footer rotates through seven coding tips.
+
+[Refresh status](https://github.com/sonusingh35690-a11y/sonusingh35690-a11y/actions/workflows/orbit.yml) · Scheduled every six hours. The timestamp shows the last refresh in India.
+
+</details>
+
 ### Selected projects
 
 **[OpenDev AI](https://github.com/sonusingh35690-a11y/opendev-ai)**　[MIT](https://github.com/sonusingh35690-a11y/opendev-ai/blob/main/LICENSE)　[![OpenDev AI checks](https://github.com/sonusingh35690-a11y/opendev-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/sonusingh35690-a11y/opendev-ai/actions/workflows/ci.yml)  
