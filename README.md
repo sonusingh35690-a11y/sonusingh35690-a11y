@@ -1,17 +1,61 @@
-![Sonu — building local tools](./sonu.svg)
+<div align="center">
 
-[**Portfolio ↗**](https://sonusingh35690-a11y.github.io/sonusingh35690-a11y/)　 ·　 [Try OpenDev AI](https://sonusingh35690-a11y.github.io/opendev-ai/)　 ·　 [🏆 Pull Shark](https://github.com/sonusingh35690-a11y?achievement=pull-shark&tab=achievements)
+# Sonu
 
-```console
-$ whoami
-Sonu · Open-source developer
-$ focus
-Local code review, offline expense tracking and Python utilities
-$ exploring
-Voice controls for Android in Hindi and English
-```
+**Open-source Developer · Python · Web · AI**
 
-![Python, HTML, Git, GitHub and GitHub Actions](https://skillicons.dev/icons?i=py,html,git,github,githubactions&theme=dark)
+[Portfolio](https://sonusingh35690-a11y.github.io/sonusingh35690-a11y/) · [OpenDev AI Demo](https://sonusingh35690-a11y.github.io/opendev-ai/) · [GitHub](https://github.com/sonusingh35690-a11y)
+
+![Python](https://img.shields.io/badge/Python-fafafa?style=flat-square&logo=python&logoColor=555555)
+![HTML5](https://img.shields.io/badge/HTML5-fafafa?style=flat-square&logo=html5&logoColor=555555)
+![Git](https://img.shields.io/badge/Git-fafafa?style=flat-square&logo=git&logoColor=555555)
+![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-fafafa?style=flat-square&logo=githubactions&logoColor=555555)
+
+</div>
+
+### Python · Developer Tools
+
+**[OpenDev AI](https://github.com/sonusingh35690-a11y/opendev-ai)**  
+Review Git changes locally and get feedback in Hindi or English. [Try the browser demo](https://sonusingh35690-a11y.github.io/opendev-ai/) without an API key.
+
+**[Open Source Tools](https://github.com/sonusingh35690-a11y/open-source-tools)**  
+Validate JSON, inspect CSV files and count words from the command line using just Python.
+
+### Web · Personal Finance
+
+**[Khata Lite](https://github.com/sonusingh35690-a11y/khata-lite)**  
+Track expenses in rupees, search by category and export monthly records to CSV. Your data stays in your browser.
+
+### What I Build
+
+- 🔍 Code review tools with optional AI feedback
+- 🌐 Hindi and English interfaces for everyday tasks
+- 🛠️ Python utilities that work offline
+
+<div align="center">
+
+**Open to Python, web and AI collaborations**  
+[Contribute to OpenDev AI](https://github.com/sonusingh35690-a11y/opendev-ai/blob/main/CONTRIBUTING.md) · [Share an idea](https://github.com/sonusingh35690-a11y/opendev-ai/issues/new)
+
+</div>
+
+<details>
+<summary>Preview OpenDev AI and Khata Lite</summary>
+
+#### OpenDev AI · Browser demo
+
+[![OpenDev AI local code review screen](./opendev-ai.png)](https://sonusingh35690-a11y.github.io/opendev-ai/)
+
+#### Khata Lite · Expense tracker
+
+[![Khata Lite dashboard](./khata-lite.png)](https://github.com/sonusingh35690-a11y/khata-lite)
+
+</details>
+
+<details>
+<summary>GitHub activity, project checks & animations</summary>
+
+![Sonu](./sonu.svg)
 
 <details>
 <summary><b>✦ Orbit · Explore my contribution galaxy, records & monthly goals</b></summary>
@@ -30,29 +74,9 @@ Voice controls for Android in Hindi and English
 
 </details>
 
-### Selected projects
-
 **[OpenDev AI](https://github.com/sonusingh35690-a11y/opendev-ai)**　[MIT](https://github.com/sonusingh35690-a11y/opendev-ai/blob/main/LICENSE)　[![OpenDev AI checks](https://github.com/sonusingh35690-a11y/opendev-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/sonusingh35690-a11y/opendev-ai/actions/workflows/ci.yml)  
-Review code changes locally and read feedback in Hindi or English. Try the sample without an API key.
-
-**[Khata Lite](https://github.com/sonusingh35690-a11y/khata-lite)**　[MIT](https://github.com/sonusingh35690-a11y/khata-lite/blob/main/LICENSE)  
-Track spending, search entries and export monthly records to CSV. Your data stays in your browser.
 
 **[Open Source Tools](https://github.com/sonusingh35690-a11y/open-source-tools)**　[MIT](https://github.com/sonusingh35690-a11y/open-source-tools/blob/main/LICENSE)　[![Open Source Tools checks](https://github.com/sonusingh35690-a11y/open-source-tools/actions/workflows/tests.yml/badge.svg)](https://github.com/sonusingh35690-a11y/open-source-tools/actions/workflows/tests.yml)  
-Check JSON, inspect CSV files and count words from the command line without installing extra packages.
-
-<details>
-<summary>Preview OpenDev AI and Khata Lite</summary>
-
-#### OpenDev AI · Browser demo
-
-[![OpenDev AI local code review screen](./opendev-ai.png)](https://sonusingh35690-a11y.github.io/opendev-ai/)
-
-#### Khata Lite · Expense tracker
-
-[![Khata Lite dashboard](./khata-lite.png)](https://github.com/sonusingh35690-a11y/khata-lite)
-
-</details>
 
 ### Monthly report
 
@@ -68,12 +92,8 @@ Check JSON, inspect CSV files and count words from the command line without inst
 
 <sub>Updated daily. Streaks count consecutive UTC days in the rolling year. A dash means there’s no published release.</sub>
 
-### Work with me
-
-Try the [OpenDev AI demo](https://sonusingh35690-a11y.github.io/opendev-ai/) in Hindi or English. If a warning is hard to understand, [share a small example](https://github.com/sonusingh35690-a11y/opendev-ai/issues/new) with the wording you expected. Please remove private code and credentials first.
-
-[First contribution ideas](https://github.com/sonusingh35690-a11y/opendev-ai/blob/main/CONTRIBUTING.md) · [Khata Lite feedback](https://github.com/sonusingh35690-a11y/khata-lite/issues) · [Python tools issues](https://github.com/sonusingh35690-a11y/open-source-tools/issues)
-
 ![Profile views estimate](https://komarev.com/ghpvc/?username=sonusingh35690-a11y&label=Profile%20views&color=087b83&style=flat-square)　<sub>Estimated image loads, including repeat visits.</sub>
 
 [![Sonu · Developer ID · Python, HTML and Actions](./signature.svg)](https://github.com/sonusingh35690-a11y?tab=repositories)
+
+</details>
