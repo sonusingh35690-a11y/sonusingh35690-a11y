@@ -1,0 +1,107 @@
+name: Profile orbit
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/orbit.yml']
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Draw public GitHub activity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64,json,subprocess,os,itertools
+          def api(*args):
+              return json.loads(subprocess.check_output(['gh','api',*args]))
+          owner=os.environ['GITHUB_REPOSITORY_OWNER']
+          query='query($login:String!){user(login:$login){createdAt repositories(first:100,privacy:PUBLIC,ownerAffiliations:OWNER){totalCount nodes{name description isFork pushedAt stargazerCount forkCount latestRelease{tagName} languages(first:30){edges{size node{name}}}}} contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount weekday}}}}}}'
+          user=api('graphql','-f','query='+query,'-f','login='+owner)['data']['user']
+          cal=user['contributionsCollection']['contributionCalendar']
+          weeks=cal['weeks']
+          days=[d for w in weeks for d in w['contributionDays']]
+          counts=[d['contributionCount'] for d in days]
+          streak=len(list(itertools.takewhile(bool,reversed(counts))))
+          best=max([len(list(g)) for k,g in itertools.groupby(counts,bool) if k] or [0])
+          from html import escape
+          from collections import Counter
+          import math,datetime as dt,re
+          from zoneinfo import ZoneInfo
+          ist=ZoneInfo('Asia/Kolkata')
+          now=dt.datetime.now(ist)
+          last=dt.date.fromisoformat(days[-1]['date'])
+          month=[d for d in days if d['date'][:7]==str(last)[:7]]
+          active=sum(d['contributionCount']>0 for d in month)
+          monthly=sum(d['contributionCount'] for d in month)
+          peak=max(days,key=lambda d:d['contributionCount'])
+          current=sum(counts[-7:]);prior=sum(counts[-14:-7]);xp=sum(counts)
+          age=(now.date()-dt.datetime.fromisoformat(user['createdAt'].replace('Z','+00:00')).astimezone(ist).date()).days
+          heat=Counter();names=['opendev-ai','khata-lite','open-source-tools']
+          for name in names:
+              commits=api('repos/'+owner+'/'+name+'/commits?author='+owner+'&per_page=100')
+              for c in commits:
+                  when=dt.datetime.fromisoformat(c['commit']['author']['date'].replace('Z','+00:00')).astimezone(ist)
+                  if 0<=(now.date()-when.date()).days<90:heat[when.weekday(),when.hour]+=1
+          # Nearest project description to a daily visitor use case, using cosine similarity.
+          queries=['review code changes in Hindi','search monthly expense totals','inspect JSON and CSV files','local feedback for code','track spending with CSV export','Python command line tools']
+          query=queries[last.toordinal()%len(queries)]
+          def words(s):return Counter(re.findall('[a-z]+',s.lower()))
+          def score(r):
+              a=words(query);b=words(r['description'] or r['name'])
+              return sum(a[k]*b[k] for k in a)/math.sqrt(sum(i*i for i in a.values())*sum(i*i for i in b.values()))
+          pick=max([r for r in user['repositories']['nodes'] if r['name'] in names],key=score)
+          parts=['''<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1120" viewBox="0 0 900 1120">
+          <style>text{font:19px monospace;fill:#e8f4ff}.tag{font:bold 17px monospace;fill:#63efe0;letter-spacing:1px}.big{font:bold 32px sans-serif}.dim{font:16px monospace;fill:#b9bfdc}.pulse{animation:p 3s ease-in-out infinite alternate}.hand{animation:h .6s steps(2) infinite alternate}@keyframes p{to{opacity:.25}}@keyframes h{to{transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.pulse,.hand{animation:none}}</style>
+          <defs><radialGradient id="sky"><stop stop-color="#372260"/><stop offset="1" stop-color="#080e20"/></radialGradient></defs><rect width="900" height="1120" rx="24" fill="#080e20"/><ellipse cx="642" cy="184" rx="256" ry="174" fill="url(#sky)"/>''']
+          add=parts.append
+          def text(x,y,v,k=''):add(f'<text x="{x}" y="{y}" class="{k}">{escape(str(v))}</text>')
+          def box(x,y,w,h,color='#121e36',r=8,k=''):add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}" rx="{r}" class="{k}"/>')
+          text(32,46,'SONU   /   ORBIT  01','tag');text(32,91,'Level '+str(1+xp//25)+'   ·   '+str(xp)+' XP','big')
+          text(32,127,'GitHub age   /   '+str(age)+' days')
+          text(32,164,'LAST REFRESH  ·  IST','tag');text(32,196,now.strftime('%d %b %Y   %H:%M'))
+          for i,n in enumerate(counts):
+              a=i*2.39996;r=math.sqrt(i+1)*10.9
+              x=646+r*math.cos(a);y=170+.59*r*math.sin(a)-.17*r*math.cos(a)
+              col='#54fff0' if n else '#626d9e';size=1.6 if not n else 4+min(7,math.sqrt(n))
+              if n:add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size+6:.1f}" fill="#934cfa" class="pulse"/>')
+              add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{size:.1f}" fill="{col}"/>')
+          text(494,328,'ONE STAR PER DAY  /  12 MO','dim')
+          # Original pixel character and laptop
+          for y,row in enumerate(['  vvvvvv      ',' vvvvvvvv     ',' vvpppppp     ',' vppwpwpw     ','  pppppp      ','   bbbb   cccc','  bbbbb  cccc ','  bbppppcccc  ','  bbbbbcccccc ']):
+              for x,k in enumerate(row):
+                  if k!=' ':box(38+x*10,226+y*10,10,10,dict(v='#9063fc',p='#ffc691',w='#122342',b='#327ef4',c='#48e9d6')[k],0,'hand' if y==7 and k=='p' else '')
+          for i in range(24):
+              y=math.sin(i*.45)*23
+              for j,col in [(1,'#56f3e7'),(-1,'#b393ff')]:box(196+9*i,267+int(y*j),7,7,col,3,'pulse' if (i+j)%3 else '')
+          text(193,325,'Py  ·  HTML  ·  Git','dim')
+          for i,(label,num,note) in enumerate([('LAST 7 DAYS',current,'Previous 7 days: '+str(prior)),('BEST DAY',peak['contributionCount'],peak['date']),('LONGEST STREAK',str(best)+' days','Rolling year')]):
+              x=30+i*284;box(x,360,270,125);text(x+18,392,label,'tag');text(x+18,435,num,'big');text(x+18,465,note,'dim')
+          text(30,535,'MONTHLY TARGETS   /   '+str(last)[:7],'tag')
+          for i,(v,goal,label) in enumerate([(monthly,50,'contributions'),(active,7,'active days')]):
+              x=30+430*i;text(x,575,f'{v} / {goal}  {label}');box(x,592,406,11,'#243557');box(x,592,round(406*min(v/goal,1)),11,['#54ebd5','#a68aff'][i])
+          text(30,661,'COMMIT HOURS   /   IST   ·   90 DAYS','tag')
+          for h in range(24):
+              if h%3==0:text(100+32*h,695,f'{h:02d}','dim')
+          for j,d in enumerate(['Mon','Tue','Wed','Thu','Fri','Sat','Sun']):
+              text(31,722+23*j,d,'dim')
+              for h in range(24):box(98+h*32,707+23*j,28,18,['#1c2c49','#315b88','#217f98','#29bdc9','#66ffdf'][min(4,heat[j,h])],4)
+          text(30,898,'Peak: '+(f'{list(["Mon","Tue","Wed","Thu","Fri","Sat","Sun"])[heat.most_common()[0][0][0]]} {heat.most_common()[0][0][1]:02d}:00 IST' if heat else 'no commits')+'   /   brighter cells = more commits','dim')
+          box(30,922,840,110);text(50,956,'PROJECT MATCH  /  '+query,'tag');text(50,1004,pick['name'],'big')
+          quotes=['Make the first example easy to run.','A good error message gives the next step.','Write the test you wish you had yesterday.','Keep private data on the device when you can.','Build small tools for real tasks.','Explain the tradeoff before adding a setting.','Test the empty screen as well as the busy one.']
+          text(32,1083,'> '+quotes[last.toordinal()%7]);add('</svg>')
+          svg=parts
+          import xml.etree.ElementTree as ET
+          ET.fromstring(''.join(svg))
+          path='repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/orbit.svg'
+          data=''.join(svg).encode()
+          files=api(path.rsplit('/',1)[0])
+          old=next((f for f in files if f['name']=='orbit.svg'),None)
+          opts=['-f','sha='+old['sha']] if old else []
+          if not old or base64.b64decode(api(path)['content'])!=data:
+              api(path,'-X','PUT','-f','message=Refresh profile orbit [skip ci]','-f','content='+base64.b64encode(data).decode(),*opts)
