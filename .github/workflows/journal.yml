@@ -1,0 +1,85 @@
+name: Profile journal
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/journal.yml']
+  schedule:
+    - cron: '13 2 * * *'
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Capture public demo screens on first run or manual refresh
+        if: github.event_name != 'schedule'
+        run: |
+          for project in khata-lite opendev-ai; do
+            git clone --depth 1 https://github.com/sonusingh35690-a11y/$project.git /tmp/$project
+            timeout 45 firefox --headless --window-size 1200,780 --screenshot "$PWD/$project.png" "file:///tmp/$project/index.html"
+          done
+      - name: Build public monthly journal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64,json,subprocess,os,itertools
+          def api(*args):
+              return json.loads(subprocess.check_output(['gh','api',*args]))
+          owner=os.environ['GITHUB_REPOSITORY_OWNER']
+          import datetime,html,xml.etree.ElementTree as ET
+          now=datetime.datetime.now(datetime.timezone.utc)
+          today=now.date().isoformat()
+          root='repos/'+os.environ['GITHUB_REPOSITORY']+'/contents/'
+          files={f['name']:f['sha'] for f in api(root)}
+          def publish(name,data):
+              import hashlib
+              if hashlib.sha1(('blob %d'%len(data)).encode()+bytes([0])+data).hexdigest()==files.get(name):return
+              payload=dict(message='Update '+name+' [skip ci]',content=base64.b64encode(data).decode())
+              if name in files:payload['sha']=files[name]
+              subprocess.run(['gh','api',root+name,'-X','PUT','--input','-'],input=json.dumps(payload).encode(),stdout=subprocess.DEVNULL,check=True)
+          for n in ['khata-lite','opendev-ai']:
+              if os.path.isfile(n+'.png'):publish(n+'.png',open(n+'.png','rb').read())
+          repos=['opendev-ai','khata-lite','open-source-tools']
+          feed=[];timeline=[];stars=forks=0
+          for n in repos:
+              path='repos/'+owner+'/'+n
+              r=api(path)
+              if r['private']:continue
+              stars+=r['stargazers_count'];forks+=r['forks_count'];timeline.append((r['created_at'],n))
+              for c in api(path+'/commits?per_page=5'):
+                  feed.append((c['commit']['committer']['date'],n,c['sha'][:7],c['commit']['message'].splitlines()[0]))
+              for p in api(path+'/pulls?state=all&per_page=3'):
+                  feed.append((p['created_at'],n,'PR #'+str(p['number']),p['title']))
+          feed.sort(reverse=True)
+          q='query($login:String!,$from:DateTime!){user(login:$login){contributionsCollection(from:$from){totalCommitContributions totalPullRequestContributions totalIssueContributions contributionCalendar{totalContributions weeks{contributionDays{contributionCount}}}}}}'
+          c=api('graphql','-f','query='+q,'-f','login='+owner,'-f','from='+today[:7]+'-01T00:00:00Z')['data']['user']['contributionsCollection']
+          total=c['contributionCalendar']['totalContributions']
+          active=sum(d['contributionCount']>0 for w in c['contributionCalendar']['weeks'] for d in w['contributionDays'])
+          hist={}
+          if 'journal.svg' in files:
+              old=ET.fromstring(base64.b64decode(api(root+'journal.svg')['content']))
+              hist=json.loads(old.find('{http://www.w3.org/2000/svg}metadata').text)
+          hist[today]=[stars,forks];hist=dict(sorted(hist.items())[-90:])
+          s=['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="660" viewBox="0 0 900 660"><metadata>'+json.dumps(hist)+'</metadata><style>text{font:18px monospace;fill:#e2efff}.h{font:bold 19px monospace;fill:#57ebdb}.n{font:bold 34px sans-serif}.m{fill:#bea6ff;font:16px monospace}</style><rect width="900" height="660" rx="20" fill="#0a1122"/>']
+          def t(x,y,v,k=''):
+              s.append(f'<text x="{x}" y="{y}" class="{k}">{html.escape(str(v))}</text>')
+          t(30,42,now.strftime('%B %Y').upper()+' / MONTH TO DATE','h');t(630,42,today+' UTC','m')
+          for i,(label,value) in enumerate(zip(['COMMITS','PULL REQUESTS','ISSUES','ACTIVE DAYS'],[c['totalCommitContributions'],c['totalPullRequestContributions'],c['totalIssueContributions'],active])):
+              t(30+215*i,94,value,'n');t(30+215*i,120,label,'m')
+          m=max([v for v in [0,1,5,10,25,50,100,250,500,1000] if total>=v]);t(30,163,f'◆  {m}+ contributions this month   /   {total} recorded','h')
+          t(30,210,'PROJECT TIMELINE  /  CREATED','h')
+          for i,(date,n) in enumerate(sorted(timeline)):
+              t(30+282*i,241,date[:10],'m');t(30+282*i,269,n)
+          t(30,319,'LATEST COMMITS & PULL REQUESTS','h')
+          chosen=feed[:4];pr=next((f for f in feed if f[2].startswith('PR #')),None)
+          if pr and pr not in chosen:chosen[-1]=pr
+          for i,(date,n,ref,title) in enumerate(chosen):
+              y=353+i*32;t(30,y,date[5:10],'m');t(105,y,n);t(318,y,ref,'m');t(423,y,title[:39])
+          t(30,503,'THREE PROJECTS  /  DAILY TOTALS SINCE '+min(hist),'h')
+          for j,label in enumerate(['STARS','FORKS']):
+              vals=[v[j] for v in hist.values()];x=32+430*j;t(x,546,label+'   '+str(vals[-1]));t(x+180,546,str(len(vals))+' snapshots','m')
+              pts=[(x+370*i/max(1,len(vals)-1),625-58*v/max(1,max(vals))) for i,v in enumerate(vals)]
+              s.append('<polyline fill="none" stroke="#58f1df" stroke-width="3" points="'+' '.join('%g,%g'%p for p in pts)+'"/><circle fill="#ba99ff" r="5" cx="%g" cy="%g"/>'%pts[-1])
+          s.append('</svg>');data=''.join(s).encode();ET.fromstring(data);publish('journal.svg',data)
